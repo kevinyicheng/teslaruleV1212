@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>電動車核保防呆計算機 (114.12 最終整合版)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --danger: #dc2626;
+            --success: #16a34a;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--card);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #1e293b;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box; 
+        }
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+        .col {
+            flex: 1;
+        }
+        .hint {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        #resultArea {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result-pass {
+            background-color: #dcfce7;
+            border: 1px solid #86efac;
+            color: #166534;
+        }
+        .result-fail {
+            background-color: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+        .result-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        .result-item {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+        .result-item::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        .tag-red { background: #fee2e2; color: #991b1b; }
+        .tag-blue { background: #dbeafe; color: #1e40af; }
+        .highlight {
+            font-weight: bold;
+            color: #b91c1c;
+        }
+        /* 表格樣式 */
+        .sub-list {
+            font-size: 0.95rem;
+            color: #374151;
+            background-color: rgba(255,255,255,0.6);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #bbf7d0;
+            margin-top: 5px;
+        }
+        .sub-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dashed rgba(0,0,0,0.1);
+        }
+        .sub-item:last-child {
+            border-bottom: none;
+        }
+        .sub-label {
+            font-weight: 600;
+            color: #4b5563;
+            min-width: 100px;
+        }
+        .sub-value {
+            text-align: right;
+            color: #111827;
+            font-weight: 500;
+        }
+        .sub-value-long {
+            font-size: 0.85rem;
+            max-width: 180px;
+            line-height: 1.3;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚡ 電動車核保防呆計算機</h1>
+    
+    <div class="form-group">
+        <label>1. 車種代號</label>
+        <select id="carType">
+            <option value="03">03 自用小客車</option>
+            <option value="22">22 客貨兩用車</option>
+            <option value="21">21 長租車 (租賃業)</option>
+            <option value="04">04 自用小貨車</option>
+            <option value="19">19 自用小貨車</option>
+            <option value="08">08 營業小貨車 (需簽核)</option>
+            <option value="14">14 租賃小客車 (需簽核)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>2. 車輛廠牌</label>
+        <select id="carBrand">
+            <option value="TESLA">TESLA (特斯拉)</option>
+            <option value="OTHER">其他一般品牌</option>
+            <option value="LUXURY_BAN">Maserati / Rolls-Royce / Bentley</option>
+        </select>
+    </div>
+
+    <div class="form-group" id="teslaModelGroup">
+        <label>3. 特斯拉車型系列</label>
+        <select id="teslaModel">
+            <option value="NON_PLAID">非 Plaid 系列 (Model 3/Y/S/X 一般版)</option>
+            <option value="PLAID">Plaid 系列 (高性能版)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>4. 車輛重置價格 (萬元)</label>
+        <input type="number" id="carPrice" placeholder="例如：200" value="200">
+        <div class="hint">*若超過 800 萬將進入高規審核</div>
+    </div>
+
+    <div class="form-group">
+        <div class="row">
+            <div class="col">
+                <label>出廠年月</label>
+                <input type="month" id="manufactureDate">
+            </div>
+            <div class="col">
+                <label>生效年月</label>
+                <input type="month" id="effectiveDate">
+            </div>
+        </div>
+        <div class="hint">*用於計算精準車齡</div>
+    </div>
+
+    <div class="form-group">
+        <label>5. 案件來源</label>
+        <select id="sourceType">
+            <option value="NEW">新車 / 本公司續保</option>
+            <option value="TRANSFER">他家轉保 / 中斷超過30天</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>6. 駕駛紀錄 (係數與等級)</label>
+        <select id="driverRecord">
+            <option value="PASS">正常 (係數 < 0.4 且 等級 < 10)</option>
+            <option value="FAIL">異常 (係數 ≥ +0.4 或 等級 ≥ 10)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>7. 是否想約定「限定駕駛人」？</label>
+        <select id="namedDriver">
+            <option value="NO">否 (不限駕)</option>
+            <option value="YES">是 (本人/配偶等)</option>
+        </select>
+    </div>
+
+    <button onclick="checkUnderwriting()">開始檢核</button>
+
+    <div id="resultArea"></div>
+</div>
+
+<script>
+    const now = new Date();
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    
+    document.getElementById('effectiveDate').value = nextMonth.toISOString().slice(0, 7);
+    document.getElementById('manufactureDate').value = now.toISOString().slice(0, 7);
+
+    document.getElementById('carBrand').addEventListener('change', function() {
+        const group = document.getElementById('teslaModelGroup');
+        if (this.value === 'TESLA') {
+            group.style.display = 'block';
+        } else {
+            group.style.display = 'none';
+        }
+    });
+
+    function checkUnderwriting() {
+        const carType = document.getElementById('carType').value;
+        const carBrand = document.getElementById('carBrand').value;
+        const teslaModel = document.getElementById('teslaModel').value;
+        const price = parseFloat(document.getElementById('carPrice').value) || 0;
+        
+        const mDate = new Date(document.getElementById('manufactureDate').value + "-01");
+        const eDate = new Date(document.getElementById('effectiveDate').value + "-01");
+        
+        const sourceType = document.getElementById('sourceType').value;
+        const driverRecord = document.getElementById('driverRecord').value;
+        const namedDriver = document.getElementById('namedDriver').value;
+
+        const resultArea = document.getElementById('resultArea');
+        let errors = [];
+
+        // 1. 計算車齡
+        if (isNaN(mDate) || isNaN(eDate)) {
+            alert("請完整填寫出廠與生效年月");
+            return;
+        }
+        let monthsDiff = (eDate.getFullYear() - mDate.getFullYear()) * 12 + (eDate.getMonth() - mDate.getMonth());
+        const isOver6Years = monthsDiff >= 72; 
+        const ageText = Math.floor(monthsDiff/12) + "年" + (monthsDiff%12) + "個月";
+
+        // 2. 拒保檢核
+        if (['08', '14'].includes(carType)) errors.push("營業小貨車(08)與租賃小客車(14) 需經商品部同意。");
+        if (carBrand === 'LUXURY_BAN') errors.push("瑪莎拉蒂、勞斯萊斯、賓特利為拒保廠牌。");
+        if (driverRecord === 'FAIL') errors.push("車體係數 +0.4(含)以上 或 責任等級 10(含)以上，不提供報價。");
+        if (namedDriver === 'YES') errors.push("電動車車體險不可約定「限定駕駛人」，請改為不限駕。");
+
+        const isTeslaPlaid = (carBrand === 'TESLA' && teslaModel === 'PLAID');
+        const isExpensive = price > 800;
+        const isLongLease = (carType === '21');
+        const isHighRisk = (isLongLease || isTeslaPlaid || isExpensive);
+
+        if (errors.length > 0) {
+            let html = `<div class="result-title">⛔ 無法報價 (Rejected)</div>`;
+            errors.forEach(e => html += `<div class="result-item">${e}</div>`);
+            resultArea.className = "result-fail";
+            resultArea.innerHTML = html;
+            resultArea.style.display = "block";
+            return;
+        }
+
+        // --- 生成結果 ---
+        let html = `<div class="result-title">✅ 符合資格 (Pass)</div>`;
+        html += `<div style="margin-bottom:10px; color:#666; font-size:0.9rem;">車齡：${ageText} | 分組：${isHighRisk ? '<span class="tag tag-red">高規組</span>' : '<span class="tag tag-blue">一般組</span>'}</div>`;
+        html += `<hr style="border:0; border-top:1px dashed #ccc; margin:10px 0;">`;
+
+        // 車體險區塊
+        html += `<strong>🛡️ 車體險種建議：</strong><br>`;
+        if (isOver6Years) {
+            html += `<div class="result-item">僅限 <strong>丙式</strong></div>`;
+            html += `<div class="result-item" style="color:#d97706">不可附加免追償險 (OJ)</div>`;
+        } else {
+            html += `<div class="result-item"><strong>甲式、乙式、丙式</strong> 皆可</div>`;
+            if (isExpensive || isTeslaPlaid) {
+                html += `<div class="result-item" style="color:#d97706">高價/Plaid車款：不可附加免追償(OJ)、不可附加月折舊(續保除外)</div>`;
+            }
+        }
+        html += `<br>`;
+
+        // 必買項目區塊
+        if (isHighRisk) {
+            // [高規組] 
+            html += `<strong>📦 高規組強制搭配：</strong><br>`;
+            html += `<div class="result-item"><strong>車體附加：</strong>竊盜險(自負額10%) + 罷工暴動(03)</div>`;
+            if (isLongLease) {
+                html += `<div class="result-item"><strong>長租車專用：</strong>必須加保 電池自燃險(6BA1)</div>`;
+            }
+            
+            // 高規組 - 整合表格 
+            html += `<div style="margin-top:8px;"><strong>必買項目：</strong></div>`;
+            html += `<div class="sub-list">
+                        <div class="sub-item"><span class="sub-label">刑事訴訟費用</span> <span class="sub-value">30萬</span></div>
+                        <div class="sub-item"><span class="sub-label">慰問金保險</span> <span class="sub-value sub-value-long">住院5千/身故5萬/<br>事故20萬</span></div>
+                        <div class="sub-item"><span class="sub-label">第三人體傷</span> <span class="sub-value">500萬</span></div>
+                        <div class="sub-item"><span class="sub-label">第三人財損</span> <span class="sub-value">100萬</span></div>
+                        <div class="sub-item"><span class="sub-label">超額責任</span> <span class="sub-value">1,000萬</span></div>
+                        <div class="sub-item"><span class="sub-label">乘客險</span> <span class="sub-value">500萬</span></div>
+                        <div class="sub-item"><span class="sub-label">駕傷險</span> <span class="sub-value">500萬</span></div>
+                     </div>`;
+        } else {
+            // [一般組]
+            if (sourceType === 'TRANSFER') {
+                let pickOption = isOver6Years ? "需擇二投保" : "需擇一投保";
+                html += `<div class="result-item highlight">⚠️ 中斷/轉保件 ${pickOption}：</div>`;
+                html += `<div style="margin-left:25px; margin-bottom:10px; font-size:0.9rem; color:#b91c1c;">
+                         1. 竊盜險 6B11 (自負額10%)<br>
+                         2. 高額零配件(30萬) + 電池自燃(同車體)<br>
+                         </div>`;
+            }
+
+            // 一般組 - 整合表格 
+            html += `<strong>必買項目：</strong>`;
+            html += `<div class="sub-list">
+                        <div class="sub-item"><span class="sub-label">刑事訴訟費用</span> <span class="sub-value">30萬</span></div>
+                        <div class="sub-item"><span class="sub-label">慰問金保險</span> <span class="sub-value sub-value-long">住院5千/身故5萬/<br>事故20萬</span></div>`;
+            
+            if (sourceType === 'NEW') {
+                html += `<div class="sub-item"><span class="sub-label">車體險規範</span> <span class="sub-value" style="color:#166534">可單獨投保 (無綁定)</span></div>`;
+            } else {
+                html += `<div class="sub-item"><span class="sub-label">車體險規範</span> <span class="sub-value" style="color:#b91c1c">需加保套餐 (見上方)</span></div>`;
+            }
+
+            html += `   <div class="sub-item"><span class="sub-label">第三人體傷</span> <span class="sub-value">300萬</span></div>
+                        <div class="sub-item"><span class="sub-label">第三人財損</span> <span class="sub-value">50萬</span></div>
+                        <div class="sub-item"><span class="sub-label">超額責任</span> <span class="sub-value">500萬</span></div>
+                        <div class="sub-item"><span class="sub-label">乘客險</span> <span class="sub-value">300萬</span></div>
+                        <div class="sub-item"><span class="sub-label">駕傷險</span> <span class="sub-value">300萬</span></div>
+                     </div>`;
+        }
+
+        html += `<br><strong>🔌 其他提醒：</strong><br>`;
+        html += `<div class="result-item">若投保充電樁損失險(6AA2)，必須搭配費用補償(6AA3)，且限樁齡6年內。</div>`;
+
+        resultArea.className = "result-pass";
+        resultArea.innerHTML = html;
+        resultArea.style.display = "block";
+    }
+</script>
+
+</body>
+</html>
